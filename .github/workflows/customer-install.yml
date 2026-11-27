@@ -83,6 +83,8 @@ jobs:
             sleep 3
           done
           cat "$RUNNER_TEMP/trial.log"; exit 1
+      - name: Match the final customer download fingerprint
+        run: grep -Fx 'MATCHED RELEASE ZIP SHA256 0f00a6744bf00244a1c55897cf2e7df08198df409a5f3bc96bce468f9658c5dc' "$RUNNER_TEMP/trial.log"
       - name: Diagnostic output on failure
         if: failure()
         run: |
