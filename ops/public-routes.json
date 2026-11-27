@@ -3,6 +3,7 @@
   "public_routes": [
     "/menu",
     "/ready",
-    "/offers"
+    "/offers",
+    "/staff/roster"
   ]
 }
