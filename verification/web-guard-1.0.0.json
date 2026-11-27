@@ -1,0 +1,60 @@
+{
+  "release": "ScopeLedger-Web-Guard-1.0.0-linux-amd64.zip",
+  "sha256": "0f00a6744bf00244a1c55897cf2e7df08198df409a5f3bc96bce468f9658c5dc",
+  "scope": "Synthetic customer on a disposable local Ubuntu 24.04.5 LTS machine, real Nginx HTTPS ingress and systemd. No customer records.",
+  "observations": {
+    "initial": {
+      "/menu?lang=ko": 200,
+      "/ready": 200,
+      "/offers": 403,
+      "/staff/roster": 403,
+      "/staff/roster [staff]": 200,
+      "/manage": 403
+    },
+    "after_safe_change": {
+      "/menu?lang=ko": 200,
+      "/ready": 200,
+      "/offers": 200,
+      "/staff/roster": 403,
+      "/staff/roster [staff]": 200,
+      "/manage": 403
+    },
+    "after_staff_exposure_attempt": {
+      "/menu?lang=ko": 200,
+      "/ready": 200,
+      "/offers": 200,
+      "/staff/roster": 403,
+      "/staff/roster [staff]": 200,
+      "/manage": 403
+    },
+    "after_required_route_removal_attempt": {
+      "/menu?lang=ko": 200,
+      "/ready": 200,
+      "/offers": 200,
+      "/staff/roster": 403,
+      "/staff/roster [staff]": 200,
+      "/manage": 403
+    },
+    "after_service_restart_without_github": {
+      "/menu?lang=ko": 200,
+      "/ready": 200,
+      "/offers": 200,
+      "/staff/roster": 403,
+      "/staff/roster [staff]": 200,
+      "/manage": 403
+    },
+    "normal_requests_during_changes": {
+      "requests": 539,
+      "http_200": 539,
+      "errors": 0
+    },
+    "origin_restored_on_disconnect": true,
+    "failed_cutover_restored_prior_origin": true,
+    "cache_policy": "Every guarded test response included no-store, even when the origin sent public, max-age=86400."
+  },
+  "commits": {
+    "safe": "https://github.com/alphastartix26-ops/scopeledger-customer-acceptance/commit/7c64617222ee81c7e8df3323aec22cc1e5a5a71f",
+    "unsafe": "https://github.com/alphastartix26-ops/scopeledger-customer-acceptance/commit/4491798863f0f5cd7e072e3635540bba539801e7",
+    "availability": "https://github.com/alphastartix26-ops/scopeledger-customer-acceptance/commit/f3801328b4ca7bcc50eba0145a5979c0efeb6dd9"
+  }
+}
