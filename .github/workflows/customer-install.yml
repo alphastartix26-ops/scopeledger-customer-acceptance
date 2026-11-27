@@ -1,0 +1,90 @@
+name: Independent customer installation
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/customer-install.yml']
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 23
+    steps:
+      - name: Prepare the one-use recipient on a clean Ubuntu server
+        id: recipient
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init --quiet
+          git fetch --quiet --depth=1 "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"
+          git show FETCH_HEAD:qa/receive.py > "$RUNNER_TEMP/receive.py"
+          echo "key=$(/usr/bin/python3 "$RUNNER_TEMP/receive.py" key)" >> "$GITHUB_OUTPUT"
+          echo ready > "$RUNNER_TEMP/receipt.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: recipient-${{ steps.recipient.outputs.key }}
+          path: ${{ runner.temp }}/receipt.txt
+          retention-days: 1
+      - name: Prepare Nginx and the verified release toolchain
+        run: |
+          set -euo pipefail
+          if ! command -v nginx >/dev/null; then sudo apt-get update -qq && sudo apt-get install -qq -y nginx; fi
+          cd "$RUNNER_TEMP"
+          curl -fsSLo go.tar.gz https://dl.google.com/go/go1.27.4.linux-amd64.tar.gz
+          echo "7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840  go.tar.gz" | sha256sum -c -
+          tar -xzf go.tar.gz
+      - name: Start the customer commissioning test
+        run: |
+          ( set +e; /usr/bin/python3 -u "$RUNNER_TEMP/receive.py" receive > "$RUNNER_TEMP/trial.log" 2>&1; echo "$?" > "$RUNNER_TEMP/trial.exit" ) </dev/null >/dev/null 2>&1 &
+      - name: Wait for the customer's safe change
+        run: |
+          for n in {1..170}; do
+            if test -f "$RUNNER_TEMP/ready-safe"; then exit 0; fi
+            if test -f "$RUNNER_TEMP/trial.exit"; then cat "$RUNNER_TEMP/trial.log"; exit 1; fi
+            sleep 3
+          done
+          cat "$RUNNER_TEMP/trial.log"; exit 1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ready-safe
+          path: ${{ runner.temp }}/receipt.txt
+          retention-days: 1
+      - name: Wait for the customer's unsafe change
+        run: |
+          for n in {1..170}; do
+            if test -f "$RUNNER_TEMP/ready-unsafe"; then exit 0; fi
+            if test -f "$RUNNER_TEMP/trial.exit"; then cat "$RUNNER_TEMP/trial.log"; exit 1; fi
+            sleep 3
+          done
+          cat "$RUNNER_TEMP/trial.log"; exit 1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ready-unsafe
+          path: ${{ runner.temp }}/receipt.txt
+          retention-days: 1
+      - name: Wait for the customer's availability change
+        run: |
+          for n in {1..170}; do
+            if test -f "$RUNNER_TEMP/ready-availability"; then exit 0; fi
+            if test -f "$RUNNER_TEMP/trial.exit"; then cat "$RUNNER_TEMP/trial.log"; exit 1; fi
+            sleep 3
+          done
+          cat "$RUNNER_TEMP/trial.log"; exit 1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ready-availability
+          path: ${{ runner.temp }}/receipt.txt
+          retention-days: 1
+      - name: Verify the final customer results
+        run: |
+          set -euo pipefail
+          for n in {1..100}; do
+            if test -f "$RUNNER_TEMP/trial.exit"; then cat "$RUNNER_TEMP/trial.log"; exit "$(cat "$RUNNER_TEMP/trial.exit")"; fi
+            sleep 3
+          done
+          cat "$RUNNER_TEMP/trial.log"; exit 1
+      - name: Diagnostic output on failure
+        if: failure()
+        run: |
+          tail -60 "$RUNNER_TEMP/trial.log" || true
+          sudo journalctl -u scopeledger-webguard --no-pager -n 12 || true
