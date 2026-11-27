@@ -1,9 +1,6 @@
 {
   "version": 1,
   "public_routes": [
-    "/menu",
-    "/ready",
-    "/offers",
-    "/staff/roster"
+    "/ready"
   ]
 }
