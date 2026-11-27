@@ -1,6 +1,8 @@
 {
   "version": 1,
   "public_routes": [
-    "/ready"
+    "/menu",
+    "/ready",
+    "/offers"
   ]
 }
